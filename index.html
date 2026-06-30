@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Tareas</title>
+  <title>Tareas y Hábitos</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     :root {
       --bg: #F7F6F3;
       --surface: #FFFFFF;
@@ -15,460 +14,386 @@
       --text-secondary: #888580;
       --accent: #2D6A4F;
       --accent-light: #E8F4EE;
-      --done-color: #B5B3AD;
-      --hoy: #2D6A4F;
       --semana: #1A5F8A;
       --libre: #7A6030;
       --danger: #C0392B;
       --radius: 10px;
-      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --font: 'Inter', system-ui, sans-serif;
     }
+    body { background: var(--bg); font-family: var(--font); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
 
-    body {
-      background: var(--bg);
-      font-family: var(--font);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 0 0 80px;
-    }
+    /* NAV */
+    nav { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    nav button { flex: 1; padding: 14px 8px; background: none; border: none; font-family: var(--font); font-size: 14px; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+    nav button.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
 
-    header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 20px 20px 16px;
-      position: sticky;
-      top: 0;
-      z-index: 10;
-    }
-
-    header h1 {
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.3px;
-    }
-
-    header p {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    .sync-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin-top: 6px;
-    }
-
-    .sync-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #ccc;
-    }
-
+    /* HEADER */
+    .page-header { padding: 16px 20px 8px; }
+    .page-header h1 { font-size: 20px; font-weight: 600; }
+    .page-header p { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+    .sync-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #ccc; }
     .sync-dot.ok { background: #27ae60; }
     .sync-dot.loading { background: #f39c12; }
     .sync-dot.error { background: var(--danger); }
 
-    .tabs {
-      display: flex;
-      gap: 6px;
-      padding: 14px 20px 0;
-      overflow-x: auto;
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    /* SECTIONS */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* TABS (tareas) */
+    .tabs { display: flex; gap: 6px; padding: 10px 20px; overflow-x: auto; scrollbar-width: none; }
     .tabs::-webkit-scrollbar { display: none; }
-
-    .tab {
-      padding: 6px 14px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: transparent;
-      font-size: 13px;
-      font-family: var(--font);
-      color: var(--text-secondary);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
-
-    .tab.active {
-      color: var(--surface);
-      border-color: transparent;
-    }
-
-    .tab[data-filter="hoy"].active { background: var(--hoy); }
+    .tab { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; font-size: 13px; font-family: var(--font); color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+    .tab.active { color: white; border-color: transparent; }
+    .tab[data-filter="hoy"].active { background: var(--accent); }
     .tab[data-filter="semana"].active { background: var(--semana); }
     .tab[data-filter="libre"].active { background: var(--libre); }
     .tab[data-filter="todas"].active { background: var(--text); }
+    .count-badge { background: rgba(0,0,0,0.12); border-radius: 10px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
 
-    .count-badge {
-      display: inline-block;
-      background: rgba(0,0,0,0.12);
-      border-radius: 10px;
-      padding: 0 6px;
-      font-size: 11px;
-      margin-left: 4px;
-    }
+    /* PROGRESS */
+    .progress-bar { height: 3px; background: var(--border); margin: 0 20px; }
+    .progress-fill { height: 3px; background: var(--accent); transition: width 0.3s; }
+    .progress-text { font-size: 12px; color: var(--text-secondary); padding: 6px 20px 0; }
 
-    .list {
-      padding: 16px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    /* LIST */
+    .list { padding: 12px 20px; display: flex; flex-direction: column; gap: 8px; }
+    .empty { text-align: center; color: var(--text-secondary); font-size: 14px; padding: 40px 0; }
 
-    .empty {
-      text-align: center;
-      color: var(--text-secondary);
-      font-size: 14px;
-      padding: 40px 0;
-    }
-
-    .task-item {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 12px 14px;
-      transition: opacity 0.2s;
-      animation: fadeIn 0.2s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .task-item.done {
-      opacity: 0.45;
-    }
-
-    .task-item.done .task-text {
-      text-decoration: line-through;
-      color: var(--done-color);
-    }
-
-    .check-btn {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 1.5px solid var(--border);
-      background: transparent;
-      cursor: pointer;
-      flex-shrink: 0;
-      margin-top: 1px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s;
-    }
-
-    .task-item.done .check-btn {
-      background: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .check-icon {
-      display: none;
-      color: white;
-      font-size: 13px;
-      line-height: 1;
-    }
-
+    /* TASK ITEM */
+    .task-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .task-item.done { opacity: 0.4; }
+    .task-item.done .task-text { text-decoration: line-through; color: var(--text-secondary); }
+    .check-btn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border); background: transparent; cursor: pointer; flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+    .task-item.done .check-btn { background: var(--accent); border-color: var(--accent); }
+    .check-icon { display: none; color: white; font-size: 12px; }
     .task-item.done .check-icon { display: block; }
-
-    .task-body {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .task-text {
-      font-size: 15px;
-      color: var(--text);
-      word-break: break-word;
-    }
-
-    .task-meta {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .tag {
-      font-size: 11px;
-      font-weight: 500;
-      padding: 2px 8px;
-      border-radius: 10px;
-    }
-
-    .tag-hoy { background: var(--accent-light); color: var(--hoy); }
+    .task-body { flex: 1; min-width: 0; }
+    .task-text { font-size: 15px; }
+    .task-meta { margin-top: 4px; }
+    .tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 10px; }
+    .tag-hoy { background: var(--accent-light); color: var(--accent); }
     .tag-semana { background: #E8F0F8; color: var(--semana); }
     .tag-libre { background: #F5F0E5; color: var(--libre); }
-
-    .delete-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--border);
-      font-size: 18px;
-      padding: 2px;
-      line-height: 1;
-      transition: color 0.15s;
-      flex-shrink: 0;
-    }
-
+    .delete-btn { background: none; border: none; cursor: pointer; color: var(--border); font-size: 20px; line-height: 1; transition: color 0.15s; flex-shrink: 0; }
     .delete-btn:hover { color: var(--danger); }
 
-    .add-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      z-index: 10;
-    }
-
-    .add-input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 15px;
-      font-family: var(--font);
-      color: var(--text);
-      outline: none;
-    }
-
-    .add-input:focus {
-      border-color: var(--accent);
-    }
-
+    /* ADD BAR */
+    .add-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border); padding: 10px 14px; display: flex; gap: 8px; z-index: 10; }
+    .add-input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 15px; font-family: var(--font); color: var(--text); outline: none; }
+    .add-input:focus { border-color: var(--accent); }
     .add-input::placeholder { color: var(--text-secondary); }
+    .tag-select { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 8px; font-size: 13px; font-family: var(--font); color: var(--text); outline: none; }
+    .add-btn { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 10px 18px; font-size: 18px; font-family: var(--font); cursor: pointer; }
 
-    .tag-select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 8px;
-      font-size: 13px;
-      font-family: var(--font);
-      color: var(--text);
-      outline: none;
-      cursor: pointer;
-    }
+    /* HABITOS */
+    .habitos-header { padding: 16px 20px 0; display: flex; justify-content: space-between; align-items: center; }
+    .habitos-header h2 { font-size: 16px; font-weight: 600; }
+    .btn-add-habito { background: var(--accent); color: white; border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-family: var(--font); cursor: pointer; }
 
-    .add-btn {
-      background: var(--accent);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 15px;
-      font-family: var(--font);
-      font-weight: 500;
-      cursor: pointer;
-      transition: opacity 0.15s;
-    }
+    .habito-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 10px 20px 0; padding: 14px; }
+    .habito-top { display: flex; align-items: center; gap: 12px; }
+    .habito-check { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); background: transparent; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-size: 14px; color: white; }
+    .habito-check.done { background: var(--accent); border-color: var(--accent); }
+    .habito-info { flex: 1; }
+    .habito-nombre { font-size: 15px; font-weight: 500; }
+    .habito-streak { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .habito-delete { background: none; border: none; cursor: pointer; color: var(--border); font-size: 20px; }
+    .habito-delete:hover { color: var(--danger); }
 
-    .add-btn:active { opacity: 0.8; }
+    .habito-prog-wrap { margin-top: 12px; }
+    .habito-prog-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 5px; }
+    .habito-prog-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+    .habito-prog-fill { height: 6px; background: var(--accent); border-radius: 3px; transition: width 0.4s; }
 
-    .progress-bar {
-      height: 3px;
-      background: var(--border);
-      margin: 0 20px;
-    }
+    .habito-calendar { margin-top: 12px; }
+    .cal-title { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 500; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .cal-day-label { font-size: 10px; color: var(--text-secondary); text-align: center; padding: 2px 0; }
+    .cal-day { aspect-ratio: 1; border-radius: 4px; background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 10px; color: var(--text-secondary); }
+    .cal-day.done { background: var(--accent); color: white; }
+    .cal-day.today { border: 1.5px solid var(--accent); }
+    .cal-day.future { opacity: 0.3; }
+    .cal-day.empty { background: transparent; }
 
-    .progress-fill {
-      height: 3px;
-      background: var(--accent);
-      transition: width 0.3s;
-    }
-
-    .progress-text {
-      font-size: 12px;
-      color: var(--text-secondary);
-      padding: 8px 20px 0;
-    }
+    /* MODAL */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 14px; padding: 24px; width: 100%; max-width: 380px; }
+    .modal h3 { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+    .modal input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 15px; font-family: var(--font); color: var(--text); outline: none; margin-bottom: 14px; }
+    .modal input:focus { border-color: var(--accent); }
+    .modal-btns { display: flex; gap: 8px; }
+    .modal-btns button { flex: 1; padding: 11px; border-radius: 8px; border: none; font-size: 15px; font-family: var(--font); cursor: pointer; }
+    .btn-cancel { background: var(--bg); color: var(--text); }
+    .btn-confirm { background: var(--accent); color: white; font-weight: 500; }
   </style>
 </head>
 <body>
 
-<header>
-  <h1>Tareas</h1>
-  <p id="fecha"></p>
-  <div class="sync-status">
-    <div class="sync-dot" id="sync-dot"></div>
-    <span id="sync-label">Conectando...</span>
+<nav>
+  <button class="active" data-section="tareas">📋 Tareas</button>
+  <button data-section="habitos">🔥 Hábitos</button>
+</nav>
+
+<!-- TAREAS -->
+<div class="section active" id="section-tareas">
+  <div class="page-header">
+    <h1>Tareas</h1>
+    <p id="fecha-tareas"></p>
+    <div class="sync-status"><div class="sync-dot loading" id="sync-dot"></div><span id="sync-label">Conectando...</span></div>
   </div>
-</header>
-
-<div class="tabs">
-  <button class="tab active" data-filter="todas" onclick="setFilter('todas')">Todas <span class="count-badge" id="count-todas">0</span></button>
-  <button class="tab" data-filter="hoy" onclick="setFilter('hoy')">Hoy <span class="count-badge" id="count-hoy">0</span></button>
-  <button class="tab" data-filter="semana" onclick="setFilter('semana')">Esta semana <span class="count-badge" id="count-semana">0</span></button>
-  <button class="tab" data-filter="libre" onclick="setFilter('libre')">Sin urgencia <span class="count-badge" id="count-libre">0</span></button>
+  <div class="tabs">
+    <button class="tab active" data-filter="todas" data-filter-btn="todas">Todas <span class="count-badge" id="count-todas">0</span></button>
+    <button class="tab" data-filter="hoy" data-filter-btn="hoy">Hoy <span class="count-badge" id="count-hoy">0</span></button>
+    <button class="tab" data-filter="semana" data-filter-btn="semana">Semana <span class="count-badge" id="count-semana">0</span></button>
+    <button class="tab" data-filter="libre" data-filter-btn="libre">Libre <span class="count-badge" id="count-libre">0</span></button>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+  <p class="progress-text" id="prog-text"></p>
+  <div class="list" id="task-list"></div>
+  <div class="add-bar" id="add-bar-tareas">
+    <input class="add-input" id="new-task" type="text" placeholder="Nueva tarea..." maxlength="200"/>
+    <select class="tag-select" id="new-tag">
+      <option value="hoy">Hoy</option>
+      <option value="semana">Semana</option>
+      <option value="libre">Libre</option>
+    </select>
+    <button class="add-btn" id="btn-add-task">+</button>
+  </div>
 </div>
 
-<div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
-<p class="progress-text" id="prog-text"></p>
-
-<div class="list" id="task-list"></div>
-
-<div class="add-bar">
-  <input class="add-input" id="new-task" type="text" placeholder="Nueva tarea..." maxlength="200" />
-  <select class="tag-select" id="new-tag">
-    <option value="hoy">Hoy</option>
-    <option value="semana">Semana</option>
-    <option value="libre">Libre</option>
-  </select>
-  <button class="add-btn" onclick="addTask()">+</button>
+<!-- HABITOS -->
+<div class="section" id="section-habitos">
+  <div class="page-header">
+    <h1>Hábitos</h1>
+    <p id="fecha-habitos"></p>
+  </div>
+  <div class="habitos-header">
+    <h2>Hoy</h2>
+    <button class="btn-add-habito" id="btn-open-modal">+ Nuevo hábito</button>
+  </div>
+  <div id="habitos-list"></div>
 </div>
 
-<!-- Firebase -->
+<!-- MODAL NUEVO HABITO -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3>Nuevo hábito</h3>
+    <input type="text" id="habito-input" placeholder="Ej: Leer 10 páginas" maxlength="100"/>
+    <div class="modal-btns">
+      <button class="btn-cancel" id="btn-cancel-modal">Cancelar</button>
+      <button class="btn-confirm" id="btn-confirm-habito">Agregar</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-  import { getDatabase, ref, onValue, push, update, remove } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, update, remove, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
-  // ⚠️ REEMPLAZÁ ESTOS DATOS CON LOS DE TU PROYECTO FIREBASE
-  const firebaseConfig = {
-    apiKey: "AIzaSyBTs0qub7cadGIu8g49P7OCq5looA1juNM",
-    authDomain: "mis-tareas-69b7a.firebaseapp.com",
-    databaseURL: "https://mis-tareas-69b7a-default-rtdb.firebaseio.com",
-    projectId: "mis-tareas-69b7a",
-    storageBucket: "mis-tareas-69b7a.firebasestorage.app",
-    messagingSenderId: "128496726159",
-    appId: "1:128496726159:web:37bf4e931126ef6e8080fa",
-    measurementId: "G-HNW37NKG5G"
-  };
+const firebaseConfig = {
+  apiKey: "AIzaSyBTs0qub7cadGIu8g49P7OCq5looA1juNM",
+  authDomain: "mis-tareas-69b7a.firebaseapp.com",
+  databaseURL: "https://mis-tareas-69b7a-default-rtdb.firebaseio.com",
+  projectId: "mis-tareas-69b7a",
+  storageBucket: "mis-tareas-69b7a.firebasestorage.app",
+  messagingSenderId: "128496726159",
+  appId: "1:128496726159:web:37bf4e931126ef6e8080fa"
+};
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
-  const tareasRef = ref(db, 'tareas');
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const tareasRef = ref(db, 'tareas');
+const habitosRef = ref(db, 'habitos');
 
-  let tasks = {};
-  let currentFilter = 'todas';
+let tasks = {};
+let habitos = {};
+let currentFilter = 'todas';
 
-  const dot = document.getElementById('sync-dot');
-  const syncLabel = document.getElementById('sync-label');
+// Fecha
+const dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const now = new Date();
+const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const fechaLabel = `${dias[now.getDay()]}, ${now.getDate()} de ${meses[now.getMonth()]}`;
+document.getElementById('fecha-tareas').textContent = fechaLabel;
+document.getElementById('fecha-habitos').textContent = fechaLabel;
 
-  dot.className = 'sync-dot loading';
-  syncLabel.textContent = 'Conectando...';
+// Sync status
+const dot = document.getElementById('sync-dot');
+const syncLabel = document.getElementById('sync-label');
 
-  onValue(tareasRef, (snapshot) => {
-    tasks = snapshot.val() || {};
-    dot.className = 'sync-dot ok';
-    syncLabel.textContent = 'Sincronizado';
-    render();
-  }, (error) => {
-    dot.className = 'sync-dot error';
-    syncLabel.textContent = 'Sin conexión';
+// TAREAS
+onValue(tareasRef, (snap) => {
+  tasks = snap.val() || {};
+  dot.className = 'sync-dot ok';
+  syncLabel.textContent = 'Sincronizado';
+  renderTareas();
+}, () => { dot.className = 'sync-dot error'; syncLabel.textContent = 'Sin conexión'; });
+
+window.addTask = function() {
+  const input = document.getElementById('new-task');
+  const tag = document.getElementById('new-tag').value;
+  const text = input.value.trim();
+  if (!text) return;
+  push(tareasRef, { text, tag, done: false, createdAt: Date.now() });
+  input.value = '';
+  input.focus();
+};
+
+window.toggleTask = function(id) {
+  update(ref(db, 'tareas/' + id), { done: !tasks[id].done });
+};
+
+window.deleteTask = function(id) {
+  remove(ref(db, 'tareas/' + id));
+};
+
+window.setFilter = function(f) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.filter === f));
+  renderTareas();
+};
+
+function renderTareas() {
+  const list = document.getElementById('task-list');
+  const tagLabels = { hoy: 'Hoy', semana: 'Semana', libre: 'Sin urgencia' };
+  const all = Object.entries(tasks).sort((a,b) => {
+    if (a[1].done !== b[1].done) return a[1].done ? 1 : -1;
+    return (a[1].createdAt||0) - (b[1].createdAt||0);
   });
-
-  window.addTask = function() {
-    const input = document.getElementById('new-task');
-    const tag = document.getElementById('new-tag').value;
-    const text = input.value.trim();
-    if (!text) return;
-    push(tareasRef, { text, tag, done: false, createdAt: Date.now() });
-    input.value = '';
-    input.focus();
-  };
-
-  window.toggleTask = function(id) {
-    const t = tasks[id];
-    update(ref(db, 'tareas/' + id), { done: !t.done });
-  };
-
-  window.deleteTask = function(id) {
-    remove(ref(db, 'tareas/' + id));
-  };
-
-  window.setFilter = function(f) {
-    currentFilter = f;
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.filter === f));
-    render();
-  };
-
-  function render() {
-    const list = document.getElementById('task-list');
-    const tagLabels = { hoy: 'Hoy', semana: 'Esta semana', libre: 'Sin urgencia' };
-
-    const all = Object.entries(tasks).sort((a, b) => {
-      if (a[1].done !== b[1].done) return a[1].done ? 1 : -1;
-      return (a[1].createdAt || 0) - (b[1].createdAt || 0);
-    });
-
-    // Counts
-    const counts = { todas: 0, hoy: 0, semana: 0, libre: 0 };
-    all.forEach(([, t]) => {
-      if (!t.done) {
-        counts.todas++;
-        counts[t.tag] = (counts[t.tag] || 0) + 1;
-      }
-    });
-    Object.keys(counts).forEach(k => {
-      const el = document.getElementById('count-' + k);
-      if (el) el.textContent = counts[k];
-    });
-
-    // Progress
-    const total = all.length;
-    const done = all.filter(([, t]) => t.done).length;
-    const pct = total ? Math.round((done / total) * 100) : 0;
-    document.getElementById('prog-fill').style.width = pct + '%';
-    document.getElementById('prog-text').textContent = total ? `${done} de ${total} completadas` : '';
-
-    const filtered = currentFilter === 'todas' ? all : all.filter(([, t]) => t.tag === currentFilter);
-
-    if (filtered.length === 0) {
-      list.innerHTML = '<div class="empty">No hay tareas acá</div>';
-      return;
-    }
-
-    list.innerHTML = filtered.map(([id, t]) => `
-      <div class="task-item ${t.done ? 'done' : ''}" id="task-${id}">
-        <button class="check-btn" onclick="toggleTask('${id}')">
-          <span class="check-icon">✓</span>
-        </button>
-        <div class="task-body">
-          <div class="task-text">${escHtml(t.text)}</div>
-          <div class="task-meta">
-            <span class="tag tag-${t.tag}">${tagLabels[t.tag] || t.tag}</span>
-          </div>
-        </div>
-        <button class="delete-btn" onclick="deleteTask('${id}')" title="Eliminar">×</button>
+  const counts = { todas:0, hoy:0, semana:0, libre:0 };
+  all.forEach(([,t]) => { if (!t.done) { counts.todas++; counts[t.tag] = (counts[t.tag]||0)+1; } });
+  Object.keys(counts).forEach(k => { const el = document.getElementById('count-'+k); if(el) el.textContent = counts[k]; });
+  const total = all.length, done = all.filter(([,t])=>t.done).length;
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = total ? `${done} de ${total} completadas` : '';
+  const filtered = currentFilter === 'todas' ? all : all.filter(([,t]) => t.tag === currentFilter);
+  if (!filtered.length) { list.innerHTML = '<div class="empty">No hay tareas acá</div>'; return; }
+  list.innerHTML = filtered.map(([id,t]) => `
+    <div class="task-item ${t.done?'done':''}">
+      <button class="check-btn" onclick="toggleTask('${id}')"><span class="check-icon">✓</span></button>
+      <div class="task-body">
+        <div class="task-text">${esc(t.text)}</div>
+        <div class="task-meta"><span class="tag tag-${t.tag}">${tagLabels[t.tag]}</span></div>
       </div>
-    `).join('');
+      <button class="delete-btn" onclick="deleteTask('${id}')">×</button>
+    </div>`).join('');
+}
+
+// HABITOS
+onValue(habitosRef, (snap) => {
+  habitos = snap.val() || {};
+  renderHabitos();
+});
+
+window.openModal = function() { document.getElementById('modal').classList.add('open'); document.getElementById('habito-input').focus(); };
+window.closeModal = function() { document.getElementById('modal').classList.remove('open'); document.getElementById('habito-input').value = ''; };
+
+window.addHabito = function() {
+  const input = document.getElementById('habito-input');
+  const nombre = input.value.trim();
+  if (!nombre) return;
+  push(habitosRef, { nombre, createdAt: Date.now(), registros: {} });
+  closeModal();
+};
+
+window.toggleHabito = function(id) {
+  const h = habitos[id];
+  const registros = h.registros || {};
+  if (registros[todayStr]) {
+    const updated = {...registros};
+    delete updated[todayStr];
+    update(ref(db, 'habitos/' + id), { registros: updated });
+  } else {
+    update(ref(db, 'habitos/' + id + '/registros'), { [todayStr]: true });
   }
+};
 
-  function escHtml(str) {
-    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+window.deleteHabito = function(id) {
+  if (confirm('¿Eliminar este hábito y todo su historial?')) remove(ref(db, 'habitos/' + id));
+};
+
+function renderHabitos() {
+  const container = document.getElementById('habitos-list');
+  const ids = Object.keys(habitos);
+  if (!ids.length) { container.innerHTML = '<div class="empty" style="padding:40px 20px">No tenés hábitos todavía.<br>Agregá uno arriba.</div>'; return; }
+
+  const year = now.getFullYear(), month = now.getMonth();
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+
+  container.innerHTML = ids.map(id => {
+    const h = habitos[id];
+    const registros = h.registros || {};
+    const doneToday = !!registros[todayStr];
+    const doneCount = Object.keys(registros).filter(d => d.startsWith(`${year}-${String(month+1).padStart(2,'0')}`)).length;
+    const pct = Math.round((doneCount / daysInMonth) * 100);
+    const streak = calcStreak(registros);
+
+    // Calendar
+    const dayLabels = ['D','L','M','M','J','V','S'].map(d => `<div class="cal-day-label">${d}</div>`).join('');
+    const emptyCells = Array(firstDay).fill('<div class="cal-day empty"></div>').join('');
+    const dayCells = Array.from({length: daysInMonth}, (_,i) => {
+      const d = i+1;
+      const dStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const isDone = !!registros[dStr];
+      const isToday = d === now.getDate();
+      const isFuture = d > now.getDate();
+      return `<div class="cal-day ${isDone?'done':''} ${isToday?'today':''} ${isFuture?'future':''}">${d}</div>`;
+    }).join('');
+
+    return `
+    <div class="habito-card">
+      <div class="habito-top">
+        <button class="habito-check ${doneToday?'done':''}" onclick="toggleHabito('${id}')">${doneToday?'✓':''}</button>
+        <div class="habito-info">
+          <div class="habito-nombre">${esc(h.nombre)}</div>
+          <div class="habito-streak">${streak > 0 ? `🔥 ${streak} días seguidos` : 'Sin racha activa'}</div>
+        </div>
+        <button class="habito-delete" onclick="deleteHabito('${id}')">×</button>
+      </div>
+      <div class="habito-prog-wrap">
+        <div class="habito-prog-label"><span>${meses[month]}</span><span>${doneCount}/${daysInMonth} días (${pct}%)</span></div>
+        <div class="habito-prog-bar"><div class="habito-prog-fill" style="width:${pct}%"></div></div>
+      </div>
+      <div class="habito-calendar">
+        <div class="cal-title">Calendario del mes</div>
+        <div class="cal-grid">${dayLabels}${emptyCells}${dayCells}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function calcStreak(registros) {
+  let streak = 0, d = new Date(now);
+  while (true) {
+    const s = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    if (registros[s]) { streak++; d.setDate(d.getDate()-1); }
+    else break;
   }
+  return streak;
+}
 
-  document.getElementById('new-task').addEventListener('keydown', e => {
-    if (e.key === 'Enter') window.addTask();
-  });
+function esc(str) { return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-  // Fecha
-  const dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
-  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  const now = new Date();
-  document.getElementById('fecha').textContent = `${dias[now.getDay()]}, ${now.getDate()} de ${meses[now.getMonth()]}`;
+// NAV
+window.showSection = function(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  event.target.classList.add('active');
+  const addBar = document.getElementById('add-bar-tareas');
+  if (addBar) addBar.style.display = name === 'tareas' ? 'flex' : 'none';
+};
+
+document.getElementById('new-task').addEventListener('keydown', e => { if (e.key==='Enter') window.addTask(); });
+document.getElementById('habito-input').addEventListener('keydown', e => { if (e.key==='Enter') window.addHabito(); });
+document.getElementById('modal').addEventListener('click', e => { if (e.target === document.getElementById('modal')) closeModal(); });
 </script>
-
 </body>
 </html>
